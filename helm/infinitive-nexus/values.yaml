@@ -1,0 +1,40 @@
+replicaCount: 2
+image:
+  repository: infinitive-nexus
+  tag: latest
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+service:
+  type: ClusterIP
+  port: 80
+ingress:
+  enabled: false
+  className: nginx
+  annotations: {}
+  hosts:
+    - host: infinitivecloud.example.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls: []
+apiProxyUrl: https://infinitive-cloud-backend.vercel.app
+appConfig:
+  apiUrl: ""
+  supabaseUrl: ""
+  supabasePublishableKey: ""
+  razorpayKeyId: ""
+  tawkChatUrl: ""
+  tawkEmbedId: ""
+  tawkWidgetId: ""
+  adminPath: infinitive-control-panel-7f9a
+  middlewareUrl: https://client.infinitivecloud.com/middleware/domainMiddleware.php
+resources:
+  requests:
+    cpu: 50m
+    memory: 64Mi
+  limits:
+    cpu: 500m
+    memory: 256Mi
+nodeSelector: {}
+tolerations: []
+affinity: {}

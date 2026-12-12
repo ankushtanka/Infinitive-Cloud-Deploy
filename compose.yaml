@@ -1,0 +1,8 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      API_PROXY_URL: ${API_PROXY_URL:-https://infinitive-cloud-backend.vercel.app}
+    restart: unless-stopped

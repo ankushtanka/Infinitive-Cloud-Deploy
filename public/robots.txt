@@ -1,0 +1,21 @@
+User-agent: *
+
+# Allow crawling of all public pages
+Allow: /
+
+# Block private / authenticated areas.
+# Each is listed without AND with a trailing slash so both the exact
+# route (e.g. /login) and any sub-paths (e.g. /admin/dashboard) are blocked.
+Disallow: /admin
+Disallow: /admin/
+Disallow: /login
+Disallow: /login/
+Disallow: /dashboard
+Disallow: /dashboard/
+Disallow: /cart
+Disallow: /cart/
+Disallow: /order-confirmation
+Disallow: /order-confirmation/
+
+# Sitemap Location
+Sitemap: https://infinitivecloud.com/sitemap.xml

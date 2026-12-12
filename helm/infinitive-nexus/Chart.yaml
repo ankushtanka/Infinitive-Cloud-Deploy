@@ -1,0 +1,6 @@
+apiVersion: v2
+name: infinitive-nexus
+description: Infinitive Cloud static website frontend
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

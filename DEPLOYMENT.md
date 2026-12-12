@@ -1,0 +1,70 @@
+# Docker and Kubernetes deployment
+
+This repository builds a static React frontend and serves it with unprivileged Nginx. The Helm chart is in `helm/infinitive-nexus`. The application uses a separate API backend and Supabase; this chart deploys only the frontend and proxies `/api/` to the configured backend.
+
+## Build and publish the image
+
+From the project root, use a Docker host and replace the example registry and tag with values reachable by your Kubernetes nodes:
+
+```bash
+docker build -t registry.example.com/infinitive-nexus:1.0.0 .
+docker push registry.example.com/infinitive-nexus:1.0.0
+```
+
+For a local preview, run `docker compose up --build` and open `http://localhost:8080`.
+
+## Configure and install the Helm chart
+
+Copy `helm/infinitive-nexus/values-production.yaml.example` to `helm/infinitive-nexus/values-production.yaml`. Set the image repository and tag, your ingress hostname/TLS settings, and the public Supabase and Razorpay values the frontend requires. Change `apiProxyUrl` if the API backend differs from the current default.
+
+Enable ingress only when the Kubernetes cluster has an ingress controller installed. The chart defaults to the `nginx` ingress class; use your cluster's class name if different. DNS for the host must point to the ingress controller's public IP, and the Proxmox VPS firewall must allow the required web traffic.
+
+Install or upgrade with:
+
+```bash
+helm upgrade --install infinitive-nexus ./helm/infinitive-nexus \
+  --namespace infinitive --create-namespace \
+  --values ./helm/infinitive-nexus/values-production.yaml
+```
+
+For an initial smoke check without ingress, run:
+
+```bash
+kubectl -n infinitive port-forward svc/infinitive-nexus-infinitive-nexus 8080:80
+```
+
+Then visit `http://localhost:8080`. Check the rollout with:
+
+```bash
+kubectl -n infinitive rollout status deployment/infinitive-nexus-infinitive-nexus
+```
+
+If your registry is private, create an image pull secret in the `infinitive` namespace and configure it for the deployment, or use a registry accessible to the Kubernetes nodes.
+
+## Frontend configuration and secrets
+
+The chart injects frontend settings when pods start, so public frontend settings can be changed without rebuilding the image. Anything under `appConfig` is visible to website visitors. Supabase publishable keys and Razorpay key IDs are intended for browser use, but must not contain private credentials. Do not use `VITE_RAZORPAY_KEY_SECRET`: Vite exposes `VITE_` variables to client code. Keep backend credentials on the backend service. `.dockerignore` excludes local `.env` files from image builds.
+
+Proxmox provides the virtual machine host; Kubernetes ingress, DNS, firewall access, and TLS certificate management still need to be configured for the VPS.
+
+## GitHub Actions pipeline
+
+`.github/workflows/deploy.yml` builds and pushes a GHCR image on every push to `main`, then deploys that immutable commit image with Helm. You can also start it from the repository's **Actions** tab using **Run workflow**.
+
+Configure these repository settings before the first run:
+
+| Type | Name | Purpose |
+| --- | --- | --- |
+| Secret | `KUBE_CONFIG` | Raw kubeconfig YAML for a deployment identity with access to the target cluster. |
+| Variable | `SUPABASE_URL` | Supabase project URL used by the frontend. |
+| Variable | `SUPABASE_PUBLISHABLE_KEY` | Browser publishable key for Supabase. |
+| Variable | `SITE_HOST` | Public DNS hostname. Leave empty to deploy without Ingress. |
+| Variable | `TLS_SECRET_NAME` | Optional TLS secret already present in the namespace. |
+| Variable | `INGRESS_CLASS` | Optional ingress class; defaults to `nginx`. |
+| Variable | `API_PROXY_URL` | Optional API backend origin; defaults to the existing Vercel backend. |
+| Variable | `RAZORPAY_KEY_ID` | Optional browser-facing Razorpay key ID. |
+| Variable | `TAWK_CHAT_URL`, `TAWK_EMBED_ID`, `TAWK_WIDGET_ID` | Optional Tawk settings. |
+| Variable | `ADMIN_PATH` | Optional admin route path. |
+| Variable | `MIDDLEWARE_URL` | Optional WHMCS middleware endpoint. |
+
+The workflow needs network access to the Kubernetes API. Use a self-hosted GitHub runner on a network that can reach the Proxmox cluster if its API is private. If the GHCR package is private, set `GHCR_USERNAME` and `GHCR_PULL_TOKEN` secrets; the token needs `read:packages`. For a public GHCR package, those two secrets are unnecessary. The deploy identity needs permission to manage the chart's Deployment, Service, ConfigMap, and optional Ingress, and to create the namespace and optional registry pull secret.

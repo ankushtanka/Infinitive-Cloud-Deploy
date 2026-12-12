@@ -1,0 +1,34 @@
+image:
+  repository: registry.example.com/infinitive-nexus
+  tag: "1.0.0"
+  pullPolicy: IfNotPresent
+
+# If needed, create this secret in the target namespace before installing.
+# imagePullSecrets:
+#   - name: registry-credentials
+
+ingress:
+  enabled: true
+  className: nginx
+  hosts:
+    - host: infinitivecloud.com
+      paths:
+        - path: /
+          pathType: Prefix
+  tls:
+    - secretName: infinitivecloud-tls
+      hosts:
+        - infinitivecloud.com
+
+apiProxyUrl: https://infinitive-cloud-backend.vercel.app
+
+appConfig:
+  apiUrl: ""
+  supabaseUrl: https://YOUR_PROJECT.supabase.co
+  supabasePublishableKey: YOUR_SUPABASE_PUBLISHABLE_KEY
+  razorpayKeyId: YOUR_RAZORPAY_KEY_ID
+  tawkChatUrl: ""
+  tawkEmbedId: ""
+  tawkWidgetId: ""
+  adminPath: infinitive-control-panel-7f9a
+  middlewareUrl: https://client.infinitivecloud.com/middleware/domainMiddleware.php
