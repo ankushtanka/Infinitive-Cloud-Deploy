@@ -4,5 +4,5 @@ services:
     ports:
       - "8080:8080"
     environment:
-      API_PROXY_URL: ${API_PROXY_URL:-https://infinitive-cloud-backend.vercel.app}
+      API_PROXY_URL: ${API_PROXY_URL:-http://infinitive-backend:3001}
     restart: unless-stopped

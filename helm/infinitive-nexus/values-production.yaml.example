@@ -20,7 +20,7 @@ ingress:
       hosts:
         - infinitivecloud.com
 
-apiProxyUrl: https://infinitive-cloud-backend.vercel.app
+apiProxyUrl: http://infinitive-backend:3001
 
 appConfig:
   apiUrl: ""

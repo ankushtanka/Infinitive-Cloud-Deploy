@@ -101,7 +101,7 @@ const testimonials = [
     avatar: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=120&h=120&fit=crop&crop=faces",
   },
   {
-    quote: "I'm a solo founder. The dashboard is so clean I never need to ssh. It's like Vercel for Node.js — but with proper persistent backends.",
+    quote: "I'm a solo founder. The dashboard is so clean I never need to ssh. It gives me a simple deploy flow with proper persistent backends.",
     name: "Priya Nair",
     role: "Founder, formstack.dev",
     avatar: "https://images.unsplash.com/photo-1580489944761-15a19d654956?w=120&h=120&fit=crop&crop=faces",
