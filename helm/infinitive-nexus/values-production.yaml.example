@@ -20,7 +20,7 @@ ingress:
       hosts:
         - infinitivecloud.com
 
-apiProxyUrl: http://infinitive-backend:3001
+apiProxyUrl: http://127.0.0.1:3001
 
 appConfig:
   apiUrl: ""

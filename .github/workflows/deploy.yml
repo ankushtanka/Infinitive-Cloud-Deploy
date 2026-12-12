@@ -113,7 +113,7 @@ jobs:
             --set-string "appConfig.tawkWidgetId=$TAWK_WIDGET_ID"
             --set-string "appConfig.adminPath=${ADMIN_PATH:-infinitive-control-panel-7f9a}"
             --set-string "appConfig.middlewareUrl=${MIDDLEWARE_URL:-https://client.infinitivecloud.com/middleware/domainMiddleware.php}"
-            --set-string "apiProxyUrl=${API_PROXY_URL:-http://infinitive-backend:3001}"
+            --set-string "apiProxyUrl=${API_PROXY_URL:-http://127.0.0.1:3001}"
           )
 
           if [[ -n "$SITE_HOST" ]]; then

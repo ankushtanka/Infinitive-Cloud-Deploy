@@ -1,6 +1,6 @@
 # Docker and Kubernetes deployment
 
-This repository builds a static React frontend and serves it with unprivileged Nginx. The Helm chart is in `helm/infinitive-nexus`. The application uses a separate API backend and Supabase; this chart deploys only the frontend and proxies `/api/` to the configured backend. The API backend source is not included in this repository.
+This repository builds a static React frontend and serves it with unprivileged Nginx. The Helm chart is in `helm/infinitive-nexus`. It deploys only the frontend. The API backend source and a Supabase server are not included in this repository.
 
 ## Build and publish the image
 
@@ -15,7 +15,7 @@ For a local preview, run `docker compose up --build` and open `http://localhost:
 
 ## Configure and install the Helm chart
 
-Copy `helm/infinitive-nexus/values-production.yaml.example` to `helm/infinitive-nexus/values-production.yaml`. Set the image repository and tag, your ingress hostname/TLS settings, and the public Supabase and Razorpay values the frontend requires. Change `apiProxyUrl` if the API backend differs from the current default.
+Copy `helm/infinitive-nexus/values-production.yaml.example` to `helm/infinitive-nexus/values-production.yaml`. Set the image repository and tag, your ingress hostname/TLS settings, and the public Supabase and Razorpay values the frontend requires. `apiProxyUrl` defaults to `http://127.0.0.1:3001`; this frontend-only chart does not start an API server. Set it to a self-hosted backend only after that backend is available.
 
 Enable ingress only when the Kubernetes cluster has an ingress controller installed. The chart defaults to the `nginx` ingress class; use your cluster's class name if different. DNS for the host must point to the ingress controller's public IP, and the Proxmox VPS firewall must allow the required web traffic.
 
@@ -61,10 +61,10 @@ Configure these repository settings before the first run:
 | Variable | `SITE_HOST` | Public DNS hostname. Leave empty to deploy without Ingress. |
 | Variable | `TLS_SECRET_NAME` | Optional TLS secret already present in the namespace. |
 | Variable | `INGRESS_CLASS` | Optional ingress class; defaults to `nginx`. |
-| Variable | `API_PROXY_URL` | Optional API backend origin; defaults to `http://infinitive-backend:3001` inside the cluster. |
+| Variable | `API_PROXY_URL` | Optional self-hosted API backend origin. Defaults to `http://127.0.0.1:3001`; no API server is included here. |
 | Variable | `RAZORPAY_KEY_ID` | Optional browser-facing Razorpay key ID. |
 | Variable | `TAWK_CHAT_URL`, `TAWK_EMBED_ID`, `TAWK_WIDGET_ID` | Optional Tawk settings. |
 | Variable | `ADMIN_PATH` | Optional admin route path. |
 | Variable | `MIDDLEWARE_URL` | Optional WHMCS middleware endpoint. |
 
-The backend needs to be deployed separately and expose a Kubernetes Service named `infinitive-backend` on port `3001` in the `infinitive` namespace, or set `API_PROXY_URL` to the address of your self-hosted backend. This repository does not contain that backend's source or deployment chart. The workflow needs network access to the Kubernetes API. Use a self-hosted GitHub runner on a network that can reach the Proxmox cluster if its API is private. If the GHCR package is private, set `GHCR_USERNAME` and `GHCR_PULL_TOKEN` secrets; the token needs `read:packages`. For a public GHCR package, those two secrets are unnecessary. The deploy identity needs permission to manage the chart's Deployment, Service, ConfigMap, and optional Ingress, and to create the namespace and optional registry pull secret.
+The frontend will serve without an API backend, but routes under `/api/` and features that depend on those API calls will not work until you deploy a backend and set `API_PROXY_URL`. Supabase settings still point the frontend at a Supabase project; this repo does not run the Supabase server. The workflow needs network access to the Kubernetes API. Use a self-hosted GitHub runner on a network that can reach the Proxmox cluster if its API is private. If the GHCR package is private, set `GHCR_USERNAME` and `GHCR_PULL_TOKEN` secrets; the token needs `read:packages`. For a public GHCR package, those two secrets are unnecessary. The deploy identity needs permission to manage the chart's Deployment, Service, ConfigMap, and optional Ingress, and to create the namespace and optional registry pull secret.

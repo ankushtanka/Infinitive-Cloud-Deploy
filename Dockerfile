@@ -12,6 +12,6 @@ FROM nginx/nginx-unprivileged:alpine
 COPY --from=build /app/dist /usr/share/nginx/html
 COPY deploy/nginx/default.conf.template /etc/nginx/templates/default.conf.template
 
-ENV API_PROXY_URL=http://infinitive-backend:3001
+ENV API_PROXY_URL=http://127.0.0.1:3001
 ENV NGINX_ENVSUBST_FILTER=^API_PROXY_URL$
 EXPOSE 8080
