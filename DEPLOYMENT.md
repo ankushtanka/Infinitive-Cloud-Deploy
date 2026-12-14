@@ -15,11 +15,11 @@ For a local preview, run `docker compose up --build` and open `http://localhost:
 
 ## Configure and install the Helm chart
 
-Copy `helm/infinitive-nexus/values-production.yaml.example` to `helm/infinitive-nexus/values-production.yaml`. Set the image repository and tag, your Gateway hostname/TLS settings, and the public Supabase and Razorpay values the frontend requires. `apiProxyUrl` defaults to `http://127.0.0.1:3001`; this frontend-only chart does not start an API server. Set it to a self-hosted backend only after that backend is available.
+For manual Helm installation into the existing cluster, copy `helm/infinitive-nexus/values-production.yaml.example` to `helm/infinitive-nexus/values-production.yaml` and set the image repository and tag, `SITE_HOST`, and the public Supabase/Razorpay settings. The example attaches an HTTPRoute to the shared Gateway without creating another Gateway. `apiProxyUrl` defaults to `http://127.0.0.1:3001`; this frontend-only chart does not start an API server. Set it to a self-hosted backend only after that backend is available.
 
-For the Ubuntu VM, use the included K3s setup guide in `deploy/proxmox/README.md`. The GitHub Actions workflow installs Envoy Gateway with Helm and uses Gateway API `Gateway` and `HTTPRoute` resources. K3s's bundled Traefik is disabled. DNS for the host must point to the VM's public IP, and the Proxmox VPS firewall must allow web traffic.
+For the existing K3s cluster, use the setup guide in `deploy/proxmox/README.md`. The workflow reuses the existing Envoy Gateway `main-gateway` and deploys the app's `HTTPRoute` in the separate `infinitive` namespace. Set `SITE_HOST` to a dedicated hostname whose DNS points to the Gateway's public IP, and ensure the Gateway's TLS certificate covers that hostname. The workflow does not install or modify the shared Gateway.
 
-Install or upgrade with:
+Install or upgrade manually with:
 
 ```bash
 helm upgrade --install infinitive-nexus ./helm/infinitive-nexus \
@@ -45,11 +45,11 @@ If your registry is private, create an image pull secret in the `infinitive` nam
 
 The chart injects frontend settings when pods start, so public frontend settings can be changed without rebuilding the image. Anything under `appConfig` is visible to website visitors. Supabase publishable keys and Razorpay key IDs are intended for browser use, but must not contain private credentials. Do not use `VITE_RAZORPAY_KEY_SECRET`: Vite exposes `VITE_` variables to client code. Keep backend credentials on the backend service. `.dockerignore` excludes local `.env` files from image builds.
 
-Proxmox provides the virtual machine host; Envoy Gateway, DNS, firewall access, and TLS certificate management still need to be configured for the VPS.
+The existing cluster already provides Envoy Gateway and public ports `80/443`. DNS for `SITE_HOST` must point to that Gateway, and its HTTPS certificate must cover the hostname.
 
 ## GitHub Actions pipeline
 
-`.github/workflows/deploy.yml` builds and pushes a GHCR image on every push to `main`, then deploys that immutable commit image with Helm. The build runs on a GitHub-hosted runner. The deploy job runs on the self-hosted Ubuntu runner installed beside K3s; this keeps the Kubernetes API private and avoids a `KUBE_CONFIG` secret. You can also start it from the repository's **Actions** tab using **Run workflow**. Set up the VM and runner using [deploy/proxmox/README.md](deploy/proxmox/README.md) before expecting a push to deploy successfully.
+`.github/workflows/deploy.yml` builds and pushes a GHCR image on every push to `main`, then deploys that immutable commit image with Helm. The build runs on a GitHub-hosted runner. The deploy job runs on the self-hosted Ubuntu runner on the existing K3s server; this keeps the Kubernetes API private and avoids a `KUBE_CONFIG` secret. You can also start it from the repository's **Actions** tab using **Run workflow**. Set up the runner and local kubeconfig using [deploy/proxmox/README.md](deploy/proxmox/README.md) before expecting a push to deploy successfully.
 
 Configure these repository settings before the first run:
 
@@ -57,12 +57,11 @@ Configure these repository settings before the first run:
 | --- | --- | --- |
 | Variable | `SUPABASE_URL` | Supabase project URL used by the frontend. |
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Browser publishable key for Supabase. |
-| Variable | `SITE_HOST` | Optional public DNS hostname. Leave empty to use the Gateway without a hostname match. |
-| Variable | `TLS_SECRET_NAME` | Optional TLS secret already present in the namespace. |
+| Variable | `SITE_HOST` | Required dedicated public DNS hostname for the app; the existing Gateway TLS certificate must cover it. |
 | Variable | `API_PROXY_URL` | Optional self-hosted API backend origin. Defaults to `http://127.0.0.1:3001`; no API server is included here. |
 | Variable | `RAZORPAY_KEY_ID` | Optional browser-facing Razorpay key ID. |
 | Variable | `TAWK_CHAT_URL`, `TAWK_EMBED_ID`, `TAWK_WIDGET_ID` | Optional Tawk settings. |
 | Variable | `ADMIN_PATH` | Optional admin route path. |
 | Variable | `MIDDLEWARE_URL` | Optional WHMCS middleware endpoint. |
 
-The frontend will serve without an API backend, but routes under `/api/` and features that depend on those API calls will not work until you deploy a backend and set `API_PROXY_URL`. Supabase settings still point the frontend at a Supabase project; this repo does not run the Supabase server. Envoy Gateway is installed by the workflow with the pinned official Helm chart; the app chart creates a Gateway API `Gateway` and `HTTPRoute`. The self-hosted runner uses the local K3s kubeconfig installed for its Ubuntu account, so no `KUBE_CONFIG` secret or public Kubernetes API access is needed. If the GHCR package is private, set `GHCR_USERNAME` and `GHCR_PULL_TOKEN` secrets; the token needs `read:packages`. For a public GHCR package, those two secrets are unnecessary. Limit access to the self-hosted runner to trusted maintainers because deployment code can use the cluster credentials available to that runner.
+The frontend will serve without an API backend, but routes under `/api/` and features that depend on those API calls will not work until you deploy a backend and set `API_PROXY_URL`. Supabase settings still point the frontend at a Supabase project; this repo does not run the Supabase server. The app chart creates only its namespaced Deployment, Service, ConfigMap, and HTTPRoutes; it attaches those routes to the existing `gateway/main-gateway`. That Gateway allows routes from all namespaces and already serves HTTP/HTTPS. Choose a hostname that does not overlap existing routes and make sure the certificate referenced by `main-gateway` covers it. The self-hosted runner uses the local K3s kubeconfig installed for its Ubuntu account, so no `KUBE_CONFIG` secret or public Kubernetes API access is needed. If the GHCR package is private, set `GHCR_USERNAME` and `GHCR_PULL_TOKEN` secrets; the token needs `read:packages`. For a public GHCR package, those two secrets are unnecessary. Limit access to the self-hosted runner to trusted maintainers because deployment code can use the cluster credentials available to that runner.

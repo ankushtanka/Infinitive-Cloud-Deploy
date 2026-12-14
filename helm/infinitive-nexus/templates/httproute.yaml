@@ -7,7 +7,10 @@ metadata:
     {{- include "infinitive-nexus.labels" . | nindent 4 }}
 spec:
   parentRefs:
-    - name: {{ include "infinitive-nexus.fullname" . }}-gateway
+    - name: {{ default (printf "%s-gateway" (include "infinitive-nexus.fullname" .)) .Values.gateway.parentName | quote }}
+      {{- with .Values.gateway.parentNamespace }}
+      namespace: {{ . | quote }}
+      {{- end }}
       sectionName: {{ if .Values.gateway.tls.enabled }}https{{ else }}http{{ end }}
   {{- with .Values.gateway.host }}
   hostnames:

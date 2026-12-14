@@ -13,6 +13,9 @@ env:
   REGISTRY: ghcr.io
   NAMESPACE: infinitive
   RELEASE_NAME: infinitive-nexus
+  GATEWAY_NAMESPACE: gateway
+  GATEWAY_NAME: main-gateway
+  GATEWAY_CLASS: eg
 
 jobs:
   build-and-push:
@@ -74,28 +77,32 @@ jobs:
         with:
           version: v4.3.2
 
+      - name: Use runner's local kubeconfig
+        shell: bash
+        run: |
+          if [[ ! -r "$HOME/.kube/config" ]]; then
+            echo "Runner kubeconfig not found at $HOME/.kube/config. Configure local K3s access first." >&2
+            exit 1
+          fi
+          echo "KUBECONFIG=$HOME/.kube/config" >> "$GITHUB_ENV"
+
       - name: Verify local K3s access
         run: |
           kubectl version --client
           kubectl get nodes -o wide
           kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
 
-      - name: Install Envoy Gateway with Helm
+      - name: Verify existing Envoy Gateway
         run: |
-          helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm \
-            --version v1.10.1 \
-            --namespace envoy-gateway-system \
-            --create-namespace \
-            --wait --timeout 10m
-          kubectl apply -f deploy/kubernetes/gatewayclass.yaml
-          kubectl wait --for=condition=Accepted gatewayclass/eg --timeout=120s
+          kubectl wait --for=condition=Accepted "gatewayclass/$GATEWAY_CLASS" --timeout=120s
+          kubectl wait --for=condition=Programmed "gateway/$GATEWAY_NAME" \
+            --namespace "$GATEWAY_NAMESPACE" --timeout=120s
 
       - name: Deploy with Helm
         env:
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
           SITE_HOST: ${{ vars.SITE_HOST }}
-          TLS_SECRET_NAME: ${{ vars.TLS_SECRET_NAME }}
           API_PROXY_URL: ${{ vars.API_PROXY_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
@@ -113,6 +120,10 @@ jobs:
             echo "Set repository variables SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY before deploying." >&2
             exit 1
           fi
+          if [[ -z "$SITE_HOST" ]]; then
+            echo "Set SITE_HOST to a unique hostname for this app before deploying to the shared Gateway." >&2
+            exit 1
+          fi
 
           helm_args=(
             upgrade --install "$RELEASE_NAME" ./helm/infinitive-nexus
@@ -120,6 +131,11 @@ jobs:
             --wait --timeout 5m
             --set-string "image.repository=$IMAGE_NAME"
             --set-string "image.tag=$IMAGE_TAG"
+            --set gateway.create=false
+            --set-string "gateway.parentName=$GATEWAY_NAME"
+            --set-string "gateway.parentNamespace=$GATEWAY_NAMESPACE"
+            --set-string "gateway.host=$SITE_HOST"
+            --set gateway.tls.enabled=true
             --set-string "appConfig.supabaseUrl=$SUPABASE_URL"
             --set-string "appConfig.supabasePublishableKey=$SUPABASE_PUBLISHABLE_KEY"
             --set-string "appConfig.razorpayKeyId=$RAZORPAY_KEY_ID"
@@ -130,14 +146,6 @@ jobs:
             --set-string "appConfig.middlewareUrl=${MIDDLEWARE_URL:-https://client.infinitivecloud.com/middleware/domainMiddleware.php}"
             --set-string "apiProxyUrl=${API_PROXY_URL:-http://127.0.0.1:3001}"
           )
-
-          if [[ -n "$SITE_HOST" ]]; then
-            helm_args+=(--set-string "gateway.host=$SITE_HOST")
-          fi
-          if [[ -n "$TLS_SECRET_NAME" ]]; then
-            helm_args+=(--set gateway.tls.enabled=true)
-            helm_args+=(--set-string "gateway.tls.secretName=$TLS_SECRET_NAME")
-          fi
 
           if [[ -n "$GHCR_PULL_TOKEN" ]]; then
             if [[ -z "$GHCR_USERNAME" ]]; then

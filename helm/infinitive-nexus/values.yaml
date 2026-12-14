@@ -9,7 +9,10 @@ service:
   port: 80
 gateway:
   enabled: true
+  create: true
   className: eg
+  parentName: ""
+  parentNamespace: ""
   host: ""
   tls:
     enabled: false
