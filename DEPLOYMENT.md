@@ -17,7 +17,7 @@ For a local preview, run `docker compose up --build` and open `http://localhost:
 
 Copy `helm/infinitive-nexus/values-production.yaml.example` to `helm/infinitive-nexus/values-production.yaml`. Set the image repository and tag, your ingress hostname/TLS settings, and the public Supabase and Razorpay values the frontend requires. `apiProxyUrl` defaults to `http://127.0.0.1:3001`; this frontend-only chart does not start an API server. Set it to a self-hosted backend only after that backend is available.
 
-Enable ingress only when the Kubernetes cluster has an ingress controller installed. The chart defaults to the `nginx` ingress class; use your cluster's class name if different. DNS for the host must point to the ingress controller's public IP, and the Proxmox VPS firewall must allow the required web traffic.
+For the Ubuntu VM, use the included K3s setup guide in `deploy/proxmox/README.md`. K3s installs Traefik by default, so the chart uses the `traefik` ingress class. DNS for the host must point to the VM's public IP, and the Proxmox VPS firewall must allow web traffic.
 
 Install or upgrade with:
 
@@ -60,7 +60,7 @@ Configure these repository settings before the first run:
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Browser publishable key for Supabase. |
 | Variable | `SITE_HOST` | Public DNS hostname. Leave empty to deploy without Ingress. |
 | Variable | `TLS_SECRET_NAME` | Optional TLS secret already present in the namespace. |
-| Variable | `INGRESS_CLASS` | Optional ingress class; defaults to `nginx`. |
+| Variable | `INGRESS_CLASS` | Optional ingress class; defaults to K3s's `traefik`. |
 | Variable | `API_PROXY_URL` | Optional self-hosted API backend origin. Defaults to `http://127.0.0.1:3001`; no API server is included here. |
 | Variable | `RAZORPAY_KEY_ID` | Optional browser-facing Razorpay key ID. |
 | Variable | `TAWK_CHAT_URL`, `TAWK_EMBED_ID`, `TAWK_WIDGET_ID` | Optional Tawk settings. |

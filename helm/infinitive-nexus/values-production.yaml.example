@@ -9,7 +9,7 @@ image:
 
 ingress:
   enabled: true
-  className: nginx
+  className: traefik
   hosts:
     - host: infinitivecloud.com
       paths:

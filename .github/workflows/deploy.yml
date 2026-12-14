@@ -118,7 +118,7 @@ jobs:
 
           if [[ -n "$SITE_HOST" ]]; then
             helm_args+=(--set ingress.enabled=true)
-            helm_args+=(--set-string "ingress.className=${INGRESS_CLASS:-nginx}")
+            helm_args+=(--set-string "ingress.className=${INGRESS_CLASS:-traefik}")
             helm_args+=(--set-string "ingress.hosts[0].host=$SITE_HOST")
             if [[ -n "$TLS_SECRET_NAME" ]]; then
               helm_args+=(--set-string "ingress.tls[0].secretName=$TLS_SECRET_NAME")

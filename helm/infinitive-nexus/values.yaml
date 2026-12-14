@@ -9,7 +9,7 @@ service:
   port: 80
 ingress:
   enabled: false
-  className: nginx
+  className: traefik
   annotations: {}
   hosts:
     - host: infinitivecloud.example.com
