@@ -31,6 +31,8 @@ fi
 install -d -m 0755 /etc/rancher/k3s
 cat > /etc/rancher/k3s/config.yaml <<EOF
 write-kubeconfig-mode: "0600"
+disable:
+  - traefik
 tls-san:
   - "${API_HOST}"
 EOF
@@ -43,7 +45,7 @@ for attempt in $(seq 1 60); do
   if k3s kubectl get nodes >/dev/null 2>&1; then
     echo "K3s is ready. Verify with: sudo k3s kubectl get nodes"
     echo "K3s kubeconfig: /etc/rancher/k3s/k3s.yaml"
-    echo "K3s includes Traefik; the Helm chart uses ingressClassName traefik."
+    echo "Traefik is disabled; Envoy Gateway will be installed by the GitHub Actions Helm workflow."
     exit 0
   fi
   sleep 5

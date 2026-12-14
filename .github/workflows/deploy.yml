@@ -54,33 +54,53 @@ jobs:
         with:
           version: v4.3.2
 
+      - name: Validate Helm chart
+        run: |
+          helm lint ./helm/infinitive-nexus
+          helm template infinitive-nexus ./helm/infinitive-nexus --namespace infinitive > /dev/null
+
       - name: Set up kubectl
         uses: azure/setup-kubectl@v5
         with:
           version: latest
 
       - name: Configure Kubernetes access
+        id: cluster
         env:
           KUBE_CONFIG: ${{ secrets.KUBE_CONFIG }}
         shell: bash
         run: |
           if [[ -z "$KUBE_CONFIG" ]]; then
-            echo "Missing repository secret KUBE_CONFIG (raw kubeconfig YAML)." >&2
-            exit 1
+            echo "KUBE_CONFIG is not set yet; image build/publish will finish and Kubernetes deployment will be skipped."
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           mkdir -p "$HOME/.kube"
           printf '%s' "$KUBE_CONFIG" > "$HOME/.kube/config"
           chmod 600 "$HOME/.kube/config"
           kubectl cluster-info
           kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+          echo "configured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Install Envoy Gateway with Helm
+        if: steps.cluster.outputs.configured == 'true'
+        shell: bash
+        run: |
+          helm upgrade --install eg oci://docker.io/envoyproxy/gateway-helm \
+            --version v1.10.1 \
+            --namespace envoy-gateway-system \
+            --create-namespace \
+            --wait --timeout 10m
+          kubectl apply -f deploy/kubernetes/gatewayclass.yaml
+          kubectl wait --for=condition=Accepted gatewayclass/eg --timeout=120s
 
       - name: Deploy with Helm
+        if: steps.cluster.outputs.configured == 'true'
         env:
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
           SITE_HOST: ${{ vars.SITE_HOST }}
           TLS_SECRET_NAME: ${{ vars.TLS_SECRET_NAME }}
-          INGRESS_CLASS: ${{ vars.INGRESS_CLASS }}
           API_PROXY_URL: ${{ vars.API_PROXY_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
@@ -117,13 +137,11 @@ jobs:
           )
 
           if [[ -n "$SITE_HOST" ]]; then
-            helm_args+=(--set ingress.enabled=true)
-            helm_args+=(--set-string "ingress.className=${INGRESS_CLASS:-traefik}")
-            helm_args+=(--set-string "ingress.hosts[0].host=$SITE_HOST")
-            if [[ -n "$TLS_SECRET_NAME" ]]; then
-              helm_args+=(--set-string "ingress.tls[0].secretName=$TLS_SECRET_NAME")
-              helm_args+=(--set-string "ingress.tls[0].hosts[0]=$SITE_HOST")
-            fi
+            helm_args+=(--set-string "gateway.host=$SITE_HOST")
+          fi
+          if [[ -n "$TLS_SECRET_NAME" ]]; then
+            helm_args+=(--set gateway.tls.enabled=true)
+            helm_args+=(--set-string "gateway.tls.secretName=$TLS_SECRET_NAME")
           fi
 
           if [[ -n "$GHCR_PULL_TOKEN" ]]; then

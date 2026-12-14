@@ -1,0 +1,27 @@
+{{- if and .Values.gateway.enabled .Values.gateway.tls.enabled }}
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: {{ include "infinitive-nexus.fullname" . }}-redirect
+  labels:
+    {{- include "infinitive-nexus.labels" . | nindent 4 }}
+spec:
+  parentRefs:
+    - name: {{ include "infinitive-nexus.fullname" . }}-gateway
+      sectionName: http
+  {{- with .Values.gateway.host }}
+  hostnames:
+    - {{ . | quote }}
+  {{- end }}
+  rules:
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /
+      filters:
+        - type: RequestRedirect
+          requestRedirect:
+            scheme: https
+            port: 443
+            statusCode: 301
+{{- end }}

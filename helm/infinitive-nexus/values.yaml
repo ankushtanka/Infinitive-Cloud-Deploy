@@ -7,16 +7,13 @@ imagePullSecrets: []
 service:
   type: ClusterIP
   port: 80
-ingress:
-  enabled: false
-  className: traefik
-  annotations: {}
-  hosts:
-    - host: infinitivecloud.example.com
-      paths:
-        - path: /
-          pathType: Prefix
-  tls: []
+gateway:
+  enabled: true
+  className: eg
+  host: ""
+  tls:
+    enabled: false
+    secretName: ""
 apiProxyUrl: http://127.0.0.1:3001
 appConfig:
   apiUrl: ""

@@ -7,18 +7,13 @@ image:
 # imagePullSecrets:
 #   - name: registry-credentials
 
-ingress:
+gateway:
   enabled: true
-  className: traefik
-  hosts:
-    - host: infinitivecloud.com
-      paths:
-        - path: /
-          pathType: Prefix
+  className: eg
+  host: infinitivecloud.com
   tls:
-    - secretName: infinitivecloud-tls
-      hosts:
-        - infinitivecloud.com
+    enabled: true
+    secretName: infinitivecloud-tls
 
 apiProxyUrl: http://127.0.0.1:3001
 
