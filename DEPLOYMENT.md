@@ -49,13 +49,12 @@ Proxmox provides the virtual machine host; Envoy Gateway, DNS, firewall access, 
 
 ## GitHub Actions pipeline
 
-`.github/workflows/deploy.yml` builds and pushes a GHCR image on every push to `main`, then deploys that immutable commit image with Helm. You can also start it from the repository's **Actions** tab using **Run workflow**.
+`.github/workflows/deploy.yml` builds and pushes a GHCR image on every push to `main`, then deploys that immutable commit image with Helm. The build runs on a GitHub-hosted runner. The deploy job runs on the self-hosted Ubuntu runner installed beside K3s; this keeps the Kubernetes API private and avoids a `KUBE_CONFIG` secret. You can also start it from the repository's **Actions** tab using **Run workflow**. Set up the VM and runner using [deploy/proxmox/README.md](deploy/proxmox/README.md) before expecting a push to deploy successfully.
 
 Configure these repository settings before the first run:
 
 | Type | Name | Purpose |
 | --- | --- | --- |
-| Secret | `KUBE_CONFIG` | Raw kubeconfig YAML for a deployment identity with access to the target cluster. |
 | Variable | `SUPABASE_URL` | Supabase project URL used by the frontend. |
 | Variable | `SUPABASE_PUBLISHABLE_KEY` | Browser publishable key for Supabase. |
 | Variable | `SITE_HOST` | Optional public DNS hostname. Leave empty to use the Gateway without a hostname match. |
@@ -66,4 +65,4 @@ Configure these repository settings before the first run:
 | Variable | `ADMIN_PATH` | Optional admin route path. |
 | Variable | `MIDDLEWARE_URL` | Optional WHMCS middleware endpoint. |
 
-The frontend will serve without an API backend, but routes under `/api/` and features that depend on those API calls will not work until you deploy a backend and set `API_PROXY_URL`. Supabase settings still point the frontend at a Supabase project; this repo does not run the Supabase server. Envoy Gateway is installed by the workflow with the pinned official Helm chart; the app chart creates a Gateway API `Gateway` and `HTTPRoute`. The workflow needs network access to the Kubernetes API. Use a self-hosted GitHub runner on a network that can reach the Proxmox cluster if its API is private. If the GHCR package is private, set `GHCR_USERNAME` and `GHCR_PULL_TOKEN` secrets; the token needs `read:packages`. For a public GHCR package, those two secrets are unnecessary. The deploy identity needs permission to manage the chart's Deployment, Service, ConfigMap, Gateway API resources, and to create the namespace and optional registry pull secret.
+The frontend will serve without an API backend, but routes under `/api/` and features that depend on those API calls will not work until you deploy a backend and set `API_PROXY_URL`. Supabase settings still point the frontend at a Supabase project; this repo does not run the Supabase server. Envoy Gateway is installed by the workflow with the pinned official Helm chart; the app chart creates a Gateway API `Gateway` and `HTTPRoute`. The self-hosted runner uses the local K3s kubeconfig installed for its Ubuntu account, so no `KUBE_CONFIG` secret or public Kubernetes API access is needed. If the GHCR package is private, set `GHCR_USERNAME` and `GHCR_PULL_TOKEN` secrets; the token needs `read:packages`. For a public GHCR package, those two secrets are unnecessary. Limit access to the self-hosted runner to trusted maintainers because deployment code can use the cluster credentials available to that runner.
