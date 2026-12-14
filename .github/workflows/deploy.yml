@@ -120,22 +120,14 @@ jobs:
             echo "Set repository variables SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY before deploying." >&2
             exit 1
           fi
-          if [[ -z "$SITE_HOST" ]]; then
-            echo "Set SITE_HOST to a unique hostname for this app before deploying to the shared Gateway." >&2
-            exit 1
-          fi
-
           helm_args=(
             upgrade --install "$RELEASE_NAME" ./helm/infinitive-nexus
             --namespace "$NAMESPACE" --create-namespace
             --wait --timeout 5m
             --set-string "image.repository=$IMAGE_NAME"
             --set-string "image.tag=$IMAGE_TAG"
+            --set gateway.enabled=false
             --set gateway.create=false
-            --set-string "gateway.parentName=$GATEWAY_NAME"
-            --set-string "gateway.parentNamespace=$GATEWAY_NAMESPACE"
-            --set-string "gateway.host=$SITE_HOST"
-            --set gateway.tls.enabled=true
             --set-string "appConfig.supabaseUrl=$SUPABASE_URL"
             --set-string "appConfig.supabasePublishableKey=$SUPABASE_PUBLISHABLE_KEY"
             --set-string "appConfig.razorpayKeyId=$RAZORPAY_KEY_ID"
@@ -146,6 +138,16 @@ jobs:
             --set-string "appConfig.middlewareUrl=${MIDDLEWARE_URL:-https://client.infinitivecloud.com/middleware/domainMiddleware.php}"
             --set-string "apiProxyUrl=${API_PROXY_URL:-http://127.0.0.1:3001}"
           )
+
+          if [[ -n "$SITE_HOST" ]]; then
+            helm_args+=(--set gateway.enabled=true)
+            helm_args+=(--set-string "gateway.parentName=$GATEWAY_NAME")
+            helm_args+=(--set-string "gateway.parentNamespace=$GATEWAY_NAMESPACE")
+            helm_args+=(--set-string "gateway.host=$SITE_HOST")
+            helm_args+=(--set gateway.tls.enabled=true)
+          else
+            echo "SITE_HOST is empty; app will deploy in namespace $NAMESPACE without public Gateway routes."
+          fi
 
           if [[ -n "$GHCR_PULL_TOKEN" ]]; then
             if [[ -z "$GHCR_USERNAME" ]]; then

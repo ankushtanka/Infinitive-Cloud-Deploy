@@ -23,9 +23,9 @@ In the GitHub repository, open **Settings → Actions → Runners → New self-h
 
 The workflow uses the runner's `$HOME/.kube/config`; it does not need a `KUBE_CONFIG` secret or public access to port `6443`.
 
-## 3. Set the app hostname
+## 3. Add the public hostname later
 
-Add repository variable `SITE_HOST` with a dedicated hostname for this app, such as `app.your-domain.com`. It must not overlap Ozabay's existing hosts. Point its DNS A record to the existing Gateway public IP, `103.190.54.119`.
+The app can deploy before DNS is ready; without `SITE_HOST`, it will have no public Gateway route yet. When ready, add repository variable `SITE_HOST` with a dedicated hostname for this app, such as `app.your-domain.com`. It must not overlap Ozabay's existing hosts. Point its DNS A record to the existing Gateway public IP, `103.190.54.119`.
 
 The existing Gateway's HTTPS listener uses TLS Secret `ozabay-tls` in namespace `gateway`. Its certificate must cover `SITE_HOST`. If it does not, a certificate for the new hostname must be installed and added to the existing Gateway before HTTPS will work. The app workflow only creates namespaced app resources and HTTPRoutes; it does not modify that shared TLS configuration.
 
@@ -35,13 +35,12 @@ Required repository variables:
 
 - `SUPABASE_URL`
 - `SUPABASE_PUBLISHABLE_KEY`
-- `SITE_HOST`
 
-Optional variables are `API_PROXY_URL`, `RAZORPAY_KEY_ID`, `TAWK_CHAT_URL`, `TAWK_EMBED_ID`, `TAWK_WIDGET_ID`, `ADMIN_PATH`, and `MIDDLEWARE_URL`. Set `API_PROXY_URL` only when a backend is available; this repository deploys the frontend only.
+Optional variables are `SITE_HOST`, `API_PROXY_URL`, `RAZORPAY_KEY_ID`, `TAWK_CHAT_URL`, `TAWK_EMBED_ID`, `TAWK_WIDGET_ID`, `ADMIN_PATH`, and `MIDDLEWARE_URL`. Set `API_PROXY_URL` only when a backend is available; this repository deploys the frontend only.
 
 If the GHCR image package is private, add secrets `GHCR_USERNAME` and `GHCR_PULL_TOKEN` (a GitHub token with `read:packages`) so Kubernetes can pull the image. Public GHCR images need neither. Do not add `.env` or `KUBE_CONFIG` to GitHub.
 
-Push to `main` or use **Actions → Build and deploy → Run workflow**. The hosted job builds and publishes the image; the self-hosted job deploys it into namespace `infinitive` and attaches its route to `gateway/main-gateway`.
+Push to `main` or use **Actions → Build and deploy → Run workflow**. The hosted job builds and publishes the image; the self-hosted job deploys it into namespace `infinitive`. If `SITE_HOST` is set, it also attaches its route to `gateway/main-gateway`. After adding `SITE_HOST` and configuring DNS/TLS, manually run the workflow again to enable the public route.
 
 Check from the server:
 
