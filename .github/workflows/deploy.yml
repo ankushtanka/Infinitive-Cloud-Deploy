@@ -102,7 +102,7 @@ jobs:
         env:
           GHCR_USERNAME: ${{ secrets.GHCR_USERNAME }}
           GHCR_PULL_TOKEN: ${{ secrets.GHCR_PULL_TOKEN }}
-          SITE_HOST: ${{ vars.SITE_HOST }}
+          SITE_HOST: ${{ vars.SITE_HOST || 'new.infinitivecloud.com' }}
           API_PROXY_URL: ${{ vars.API_PROXY_URL }}
           SUPABASE_URL: ${{ vars.SUPABASE_URL }}
           SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}

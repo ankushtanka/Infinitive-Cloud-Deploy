@@ -13,7 +13,7 @@ gateway:
   className: eg
   parentName: main-gateway
   parentNamespace: gateway
-  host: app.example.com
+  host: new.infinitivecloud.com
   tls:
     enabled: true
 
