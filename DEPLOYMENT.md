@@ -27,13 +27,7 @@ helm upgrade --install infinitive-nexus ./helm/infinitive-nexus \
   --values ./helm/infinitive-nexus/values-production.yaml
 ```
 
-For an initial smoke check without a public Gateway hostname, run:
-
-```bash
-kubectl -n infinitive port-forward svc/infinitive-nexus-infinitive-nexus 8080:80
-```
-
-Then visit `http://localhost:8080`. Check the rollout with:
+Check the deployment rollout with:
 
 ```bash
 kubectl -n infinitive rollout status deployment/infinitive-nexus-infinitive-nexus
